@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>黏菌算法可视化</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 0;
+        }
+
+        .sidebar {
+            background: #f8f9fa;
+            padding: 30px;
+            border-right: 2px solid #e0e0e0;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .control-group {
+            margin-bottom: 25px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.95em;
+        }
+
+        .control-group select,
+        .control-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .control-group small {
+            display: block;
+            margin-top: 5px;
+            color: #666;
+            font-size: 0.85em;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-container h3 {
+            margin-bottom: 20px;
+            color: #333;
+            font-size: 1.3em;
+        }
+
+        .result-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .result-box h4 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+
+        .result-item {
+            margin: 10px 0;
+            font-size: 1em;
+        }
+
+        .result-item strong {
+            color: #333;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 1.2em;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .info-badge {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            margin-left: 10px;
+        }
+
+        canvas {
+            max-width: 100%;
+        }
+
+        @media (max-width: 900px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            .sidebar {
+                border-right: none;
+                border-bottom: 2px solid #e0e0e0;
+            }
+            .header h1 {
+                font-size: 2em;
+            }
+        }
+        .tab-container {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .tab-btn {
+            padding: 15px 30px;
+            background: none;
+            border: none;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-bottom: 3px solid transparent;
+        }
+
+        .tab-btn.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+
+        .tab-btn:hover {
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+
+        .mode-content {
+            display: none;
+        }
+
+        .mode-content.active {
+            display: block;
+        }
+    </style>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🦠 黏菌算法可视化</h1>
+            <p>Slime Mould Algorithm - 基于黏菌觅食行为的智能优化算法</p>
+        </div>
+
+        <div class="tab-container">
+            <button class="tab-btn active" onclick="switchMode('optimization')">🎯 函数优化 (SMA)</button>
+            <button class="tab-btn" onclick="switchMode('simulation')">🦠 黏菌仿真 (Physarum)</button>
+        </div>
+
+        <!-- Optimization Mode -->
+        <div id="optimization-mode" class="mode-content active">
+            <div class="content">
+                <div class="sidebar">
+                    <h3 style="margin-bottom: 20px; color: #333;">算法参数设置</h3>
+                
+                <div class="control-group">
+                    <label>测试函数</label>
+                    <select id="function">
+                        <option value="sphere">球函数 (Sphere)</option>
+                        <option value="rastrigin">Rastrigin函数</option>
+                        <option value="rosenbrock">Rosenbrock函数</option>
+                        <option value="ackley">Ackley函数</option>
+                    </select>
+                </div>
+
+                <div class="control-group">
+                    <label>问题维度</label>
+                    <select id="dim">
+                        <option value="2">2维 (2D)</option>
+                        <option value="3">3维 (3D)</option>
+                    </select>
+                    <small>仅支持 2D 和 3D 可视化</small>
+                </div>
+
+                <div class="control-group">
+                    <label>种群大小</label>
+                    <input type="number" id="pop_size" value="30" min="5" max="10000">
+                    <small>取值范围: 5-10000</small>
+                </div>
+
+                <div class="control-group">
+                    <label>最大迭代次数</label>
+                    <input type="number" id="max_iter" value="100" min="10" max="1000">
+                    <small>取值范围: 10-1000</small>
+                </div>
+
+                <div class="control-group" style="display: flex; align-items: center; gap: 10px;">
+                    <input type="checkbox" id="use_gpu" style="width: auto; margin: 0;">
+                    <label for="use_gpu" style="margin: 0; cursor: pointer;">使用 GPU 加速</label>
+                </div>
+                <small style="margin-bottom: 20px; display: block; color: #666;">(需要安装 Cupy 和 CUDA 环境)</small>
+
+                <button class="btn btn-primary" id="runBtn" onclick="runOptimization()">
+                    ▶ 开始优化
+                </button>
+            </div>
+
+            <div class="main-content">
+                <div id="loadingDiv" class="loading" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>算法运行中，请稍候...</p>
+                </div>
+
+                <div id="errorDiv" style="display: none;"></div>
+
+                <div id="resultsDiv" style="display: none;">
+                    <div class="result-box">
+                        <h4>🎯 优化结果</h4>
+                        <div class="result-item">
+                            <strong>测试函数:</strong> <span id="functionName"></span>
+                        </div>
+                        <div class="result-item">
+                            <strong>最优适应度值:</strong> <span id="bestFitness" style="color: #dc3545; font-weight: 600;"></span>
+                            <span class="info-badge">理论最优: <span id="optimum"></span></span>
+                        </div>
+                        <div class="result-item">
+                            <strong>最优位置:</strong>
+                            <div id="bestPosition" style="margin-top: 8px; font-family: 'Courier New', monospace; background: white; padding: 10px; border-radius: 5px; overflow-x: auto;"></div>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <h3>📈 适应度收敛曲线</h3>
+                        <canvas id="fitnessChart"></canvas>
+                    </div>
+                </div>
+
+                    <div class="chart-container">
+                        <h3 id="simTitle">🖼️ 仿真画板（2D 可视化）</h3>
+                        <div style="display:flex; gap:12px; align-items:center; margin-bottom:10px;">
+                            <button id="playBtn" class="btn btn-primary" style="width:auto; padding:10px 14px;">▶ 播放</button>
+                            <button id="pauseBtn" class="btn" style="background:#ddd; width:auto; padding:10px 14px;">⏸ 暂停</button>
+                            <label style="margin-left:8px; font-weight:600;">速度</label>
+                            <input id="speedRange" type="range" min="1" max="200" value="50" style="width:200px;">
+                            <span id="speedLabel">50 ms</span>
+                        </div>
+                        <canvas id="simCanvas" width="700" height="500" style="border:1px solid #eee; background: linear-gradient(180deg, #fafafa, #fff); border-radius:8px; display:block;"></canvas>
+                        <div id="simPlot3D" style="width:100%; height:600px; border:1px solid #eee; border-radius:8px; display:none;"></div>
+                    </div>
+            </div>
+        </div>
+        </div>
+
+        <!-- Simulation Mode -->
+        <div id="simulation-mode" class="mode-content">
+            <div class="content">
+                <div class="sidebar">
+                    <h3 style="margin-bottom: 20px; color: #333;">仿真参数设置</h3>
+                    
+                    <div class="control-group">
+                        <label>种群大小</label>
+                        <input type="number" id="sim_pop_size" value="5000" min="100" max="100000">
+                        <small>建议: 5000-50000</small>
+                    </div>
+
+                    <div class="control-group">
+                        <label>画布尺寸</label>
+                        <select id="sim_size">
+                            <option value="512">512 x 512</option>
+                            <option value="256">256 x 256 (更快)</option>
+                            <option value="800">800 x 800 (更清晰)</option>
+                        </select>
+                    </div>
+
+                    <div class="control-group">
+                        <label>耗散速度 (Decay)</label>
+                        <input type="range" id="sim_decay" min="0.1" max="0.99" step="0.01" value="0.9">
+                        <div style="display:flex; justify-content:space-between; font-size:0.8em; color:#666;">
+                            <span>快 (0.1)</span>
+                            <span id="sim_decay_val">0.9</span>
+                            <span>慢 (0.99)</span>
+                        </div>
+                    </div>
+
+                    <div class="control-group">
+                        <label>传感器角度 (Sensor Angle)</label>
+                        <input type="number" id="sim_sensor_angle" value="45" min="1" max="180">
+                    </div>
+
+                    <div class="control-group">
+                        <label>转向角度 (Turn Angle)</label>
+                        <input type="number" id="sim_turn_angle" value="45" min="1" max="180">
+                    </div>
+
+                    <div class="control-group">
+                        <label>传感器距离 (Sensor Dist)</label>
+                        <input type="number" id="sim_sensor_dist" value="9" min="1" max="50">
+                    </div>
+
+                    <div class="control-group">
+                        <label>步长 (Step Size)</label>
+                        <input type="number" id="sim_step_size" value="1" min="0.1" max="5" step="0.1">
+                    </div>
+
+                    <div class="control-group">
+                        <label>黏菌颜色</label>
+                        <input type="color" id="sim_color" value="#00ffcc" style="width: 100%; height: 40px; cursor: pointer;">
+                    </div>
+
+                    <div class="control-group" style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="sim_use_gpu" style="width: auto; margin: 0;" checked>
+                        <label for="sim_use_gpu" style="margin: 0; cursor: pointer;">使用 GPU 加速</label>
+                    </div>
+
+                    <button class="btn btn-primary" id="startSimBtn" onclick="startSimulation()">
+                        ▶ 初始化仿真
+                    </button>
+                    
+                    <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+                        <button class="btn" id="stepSimBtn" onclick="toggleSimLoop()" disabled style="background: #28a745; color: white;">
+                            ▶ 开始演化
+                        </button>
+                    </div>
+                </div>
+
+                <div class="main-content">
+                    <div class="chart-container">
+                        <h3>🦠 黏菌网络演化 (Physarum)</h3>
+                        <div style="position: relative;">
+                            <canvas id="physarumCanvas" width="512" height="512" style="width: 100%; background: black; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.2);"></canvas>
+                            <div id="simStatus" style="position: absolute; top: 10px; left: 10px; color: #0f0; font-family: monospace; background: rgba(0,0,0,0.5); padding: 5px;">Ready</div>
+                        </div>
+                        <p style="margin-top: 15px; color: #666; font-size: 0.9em;">
+                            说明：此模式模拟 Physarum Polycephalum 的生物行为。
+                            <br>• 粒子在环境中移动并留下信息素痕迹。
+                            <br>• 粒子感知前方的痕迹并转向浓度更高的方向。
+                            <br>• 痕迹会随时间扩散和衰减。
+                            <br>• 最终形成类似血管或菌脉的复杂网络结构。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <script>
+        function switchMode(mode) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.mode-content').forEach(content => content.classList.remove('active'));
+            
+            if (mode === 'optimization') {
+                document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
+                document.getElementById('optimization-mode').classList.add('active');
+            } else {
+                document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+                document.getElementById('simulation-mode').classList.add('active');
+            }
+        }
+
+        // --- Optimization Logic ---
+        let fitnessChart = null;
+
+        async function runOptimization() {
+            const runBtn = document.getElementById('runBtn');
+            const loadingDiv = document.getElementById('loadingDiv');
+            const resultsDiv = document.getElementById('resultsDiv');
+            const errorDiv = document.getElementById('errorDiv');
+
+            // 获取参数
+            const params = {
+                function: document.getElementById('function').value,
+                dim: parseInt(document.getElementById('dim').value),
+                pop_size: parseInt(document.getElementById('pop_size').value),
+                max_iter: parseInt(document.getElementById('max_iter').value),
+                use_gpu: document.getElementById('use_gpu').checked
+            };
+
+            // 显示加载状态
+            runBtn.disabled = true;
+            loadingDiv.style.display = 'block';
+            resultsDiv.style.display = 'none';
+            errorDiv.style.display = 'none';
+
+                try {
+                const response = await fetch('/api/optimize_steps', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(params)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || '优化失败');
+                }
+
+                // 显示结果
+                // 如果 history 没有 iterations 字段，则生成
+                if (!data.history.iterations) {
+                    data.history.iterations = Array.from({length: data.history.best_fitness.length}, (_, i) => i);
+                }
+
+                displayResults(data);
+                resultsDiv.style.display = 'block';
+
+                // 初始化仿真画板 (2D 或 3D)
+                if (data.history.population && data.history.population.length > 0) {
+                    setupSimulation(data, params.dim);
+                }
+
+            } catch (error) {
+                errorDiv.innerHTML = `<div class="error">❌ 错误: ${error.message}</div>`;
+                errorDiv.style.display = 'block';
+            } finally {
+                runBtn.disabled = false;
+                loadingDiv.style.display = 'none';
+            }
+        }
+
+        function displayResults(data) {
+            // 显示基本信息
+            document.getElementById('functionName').textContent = data.function_info.name;
+            document.getElementById('bestFitness').textContent = data.best_fitness.toFixed(8);
+            document.getElementById('optimum').textContent = data.function_info.optimum;
+            
+            // 显示最优位置
+            const posStr = data.best_position.map(x => x.toFixed(6)).join(', ');
+            document.getElementById('bestPosition').textContent = `[${posStr}]`;
+
+            // 绘制收敛曲线
+            drawFitnessChart(data.history);
+        }
+
+        function drawFitnessChart(history) {
+            const ctx = document.getElementById('fitnessChart').getContext('2d');
+
+            // 销毁旧图表
+            if (fitnessChart) {
+                fitnessChart.destroy();
+            }
+
+            fitnessChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: history.iterations,
+                    datasets: [
+                        {
+                            label: '最优适应度',
+                            data: history.best_fitness,
+                            borderColor: 'rgb(220, 53, 69)',
+                            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                            borderWidth: 3,
+                            tension: 0.4,
+                            fill: true
+                        },
+                        {
+                            label: '平均适应度',
+                            data: history.avg_fitness,
+                            borderColor: 'rgb(102, 126, 234)',
+                            backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    aspectRatio: 2,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 14
+                                },
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                        }
+                    },
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: '迭代次数',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                display: true,
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: '适应度值',
+                                font: {
+                                    size: 14,
+                                    weight: 'bold'
+                                }
+                            },
+                            grid: {
+                                display: true,
+                                color: 'rgba(0, 0, 0, 0.05)'
+                            },
+                            type: 'logarithmic'
+                        }
+                    },
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false
+                    }
+                }
+            });
+        }
+
+        // 页面加载时显示欢迎信息，并初始化仿真控件事件
+        window.onload = function() {
+            console.log('黏菌算法可视化系统已加载');
+
+            document.getElementById('playBtn').addEventListener('click', () => { play(); });
+            document.getElementById('pauseBtn').addEventListener('click', () => { pause(); });
+            const speedRange = document.getElementById('speedRange');
+            const speedLabel = document.getElementById('speedLabel');
+            speedRange.addEventListener('input', () => {
+                speedLabel.textContent = `${speedRange.value} ms`;
+                setSpeed(parseInt(speedRange.value));
+            });
+        };
+
+        // ------- Simulation / Animation Logic -------
+        let simData = null;
+        let simDim = 2;
+        let simCanvas = document.getElementById('simCanvas');
+        let simPlot3D = document.getElementById('simPlot3D');
+        let simCtx = simCanvas.getContext('2d');
+        let frameIndex = 0;
+        let playInterval = null;
+        let frameDelay = 50; // ms
+
+        function setupSimulation(data, dim) {
+            simData = data;
+            simDim = dim;
+            frameIndex = 0;
+            
+            const simTitle = document.getElementById('simTitle');
+            
+            if (simDim === 2) {
+                simTitle.textContent = '🖼️ 仿真画板（2D 可视化）';
+                simCanvas.style.display = 'block';
+                simPlot3D.style.display = 'none';
+            } else {
+                simTitle.textContent = '🖼️ 仿真画板（3D 可视化）';
+                simCanvas.style.display = 'none';
+                simPlot3D.style.display = 'block';
+                initPlotly3D();
+            }
+            
+            drawFrame(0);
+        }
+
+        function initPlotly3D() {
+            const bounds = getBounds();
+            const layout = {
+                scene: {
+                    xaxis: {range: [bounds.xmin, bounds.xmax], title: 'X'},
+                    yaxis: {range: [bounds.ymin, bounds.ymax], title: 'Y'},
+                    zaxis: {range: [bounds.xmin, bounds.xmax], title: 'Z'},
+                    aspectmode: 'cube'
+                },
+                margin: {l: 0, r: 0, b: 0, t: 0}
+            };
+            Plotly.newPlot('simPlot3D', [], layout);
+        }
+
+        function setSpeed(ms) {
+            frameDelay = ms;
+            if (playInterval) {
+                pause();
+                play();
+            }
+        }
+
+        function play() {
+            if (!simData || !simData.history || !simData.history.population) return;
+            if (playInterval) return; // already playing
+
+            // 如果已经播放结束，重置为开始
+            if (frameIndex >= simData.history.population.length - 1) {
+                frameIndex = -1;
+            }
+
+            playInterval = setInterval(() => {
+                frameIndex++;
+                if (frameIndex >= simData.history.population.length) {
+                    frameIndex = simData.history.population.length - 1;
+                    pause();
+                    return;
+                }
+                drawFrame(frameIndex);
+            }, frameDelay);
+        }
+
+        function pause() {
+            if (playInterval) {
+                clearInterval(playInterval);
+                playInterval = null;
+            }
+        }
+
+        function getBounds() {
+             // bounds: may be [lb, ub] scalars
+            const bounds = simData.function_info.bounds || [-100, 100];
+            const lb = Array.isArray(bounds[0]) ? bounds[0] : Array.isArray(bounds) && bounds.length === 2 ? bounds[0] : bounds[0];
+            const ub = Array.isArray(bounds[1]) ? bounds[1] : Array.isArray(bounds) && bounds.length === 2 ? bounds[1] : bounds[1];
+
+            // handle scalar bounds
+            const xmin = (typeof lb === 'number') ? lb : (Array.isArray(lb) ? lb[0] : -100);
+            const xmax = (typeof ub === 'number') ? ub : (Array.isArray(ub) ? ub[0] : 100);
+            const ymin = (typeof lb === 'number') ? lb : (Array.isArray(lb) ? lb[1] : -100);
+            const ymax = (typeof ub === 'number') ? ub : (Array.isArray(ub) ? ub[1] : 100);
+            
+            return {xmin, xmax, ymin, ymax};
+        }
+
+        function drawFrame(idx) {
+            if (simDim === 2) {
+                drawFrame2D(idx);
+            } else {
+                drawFrame3D(idx);
+            }
+        }
+
+        function drawFrame3D(idx) {
+            const pop = simData.history.population[idx];
+            if (!pop) return;
+
+            const x = pop.map(p => p[0]);
+            const y = pop.map(p => p[1]);
+            const z = pop.map(p => p[2]);
+
+            const trace = {
+                x: x,
+                y: y,
+                z: z,
+                mode: 'markers',
+                type: 'scatter3d',
+                marker: {
+                    size: 2,
+                    color: 'rgba(102,126,234,0.9)',
+                    opacity: 0.8
+                }
+            };
+            
+            const bestPos = simData.history.best_position && simData.history.best_position[idx];
+            const traces = [trace];
+            
+            if (bestPos) {
+                const bestTrace = {
+                    x: [bestPos[0]],
+                    y: [bestPos[1]],
+                    z: [bestPos[2]],
+                    mode: 'markers',
+                    type: 'scatter3d',
+                    marker: {
+                        size: 6,
+                        color: 'rgba(220,53,69,0.95)',
+                        symbol: 'diamond'
+                    },
+                    name: 'Best'
+                };
+                traces.push(bestTrace);
+            }
+
+            Plotly.react('simPlot3D', traces, document.getElementById('simPlot3D').layout);
+        }
+
+        function drawFrame2D(idx) {
+            const pop = simData.history.population[idx];
+            if (!pop) return;
+
+            const bounds = getBounds();
+            const {xmin, xmax, ymin, ymax} = bounds;
+
+            const w = simCanvas.width;
+            const h = simCanvas.height;
+
+            // 清空画布
+            simCtx.clearRect(0, 0, w, h);
+
+            // 绘制边界网格
+            simCtx.strokeStyle = '#eee';
+            simCtx.lineWidth = 1;
+            for (let gx = 0; gx <= 4; gx++) {
+                const x = gx * w / 4;
+                simCtx.beginPath();
+                simCtx.moveTo(x, 0);
+                simCtx.lineTo(x, h);
+                simCtx.stroke();
+            }
+            for (let gy = 0; gy <= 4; gy++) {
+                const y = gy * h / 4;
+                simCtx.beginPath();
+                simCtx.moveTo(0, y);
+                simCtx.lineTo(w, y);
+                simCtx.stroke();
+            }
+
+            // Draw each individual
+            for (let i = 0; i < pop.length; i++) {
+                const p = pop[i];
+                const x = p[0];
+                const y = p[1];
+
+                // map to canvas coords
+                const cx = ((x - xmin) / (xmax - xmin)) * w;
+                // invert y for canvas
+                const cy = h - ((y - ymin) / (ymax - ymin)) * h;
+
+                // particle
+                simCtx.fillStyle = 'rgba(102,126,234,0.9)';
+                simCtx.fillRect(cx, cy, 1, 1);
+            }
+
+            // draw best position for this frame (if available)
+            const bestPos = simData.history.best_position && simData.history.best_position[idx];
+            if (bestPos) {
+                const bx = bestPos[0];
+                const by = bestPos[1];
+                const bcx = ((bx - xmin) / (xmax - xmin)) * w;
+                const bcy = h - ((by - ymin) / (ymax - ymin)) * h;
+
+                simCtx.beginPath();
+                simCtx.fillStyle = 'rgba(220,53,69,0.95)';
+                simCtx.arc(bcx, bcy, 6, 0, Math.PI * 2);
+                simCtx.fill();
+            }
+        }
+
+        // --- Physarum Simulation Logic ---
+        let isSimRunning = false;
+        let simLoopId = null;
+        
+        async function startSimulation() {
+            const btn = document.getElementById('startSimBtn');
+            const stepBtn = document.getElementById('stepSimBtn');
+            const status = document.getElementById('simStatus');
+            
+            const width = parseInt(document.getElementById('sim_size').value);
+            const height = width; // Square for now
+            const pop_size = parseInt(document.getElementById('sim_pop_size').value);
+            const use_gpu = document.getElementById('sim_use_gpu').checked;
+            
+            // Advanced params
+            const decay_factor = parseFloat(document.getElementById('sim_decay').value);
+            const sensor_angle = parseFloat(document.getElementById('sim_sensor_angle').value);
+            const turn_angle = parseFloat(document.getElementById('sim_turn_angle').value);
+            const sensor_dist = parseFloat(document.getElementById('sim_sensor_dist').value);
+            const step_size = parseFloat(document.getElementById('sim_step_size').value);
+
+            // Resize canvas
+            const canvas = document.getElementById('physarumCanvas');
+            canvas.width = width;
+            canvas.height = height;
+            
+            btn.disabled = true;
+            status.textContent = 'Initializing...';
+            
+            try {
+                const response = await fetch('/api/physarum/init', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        width, height, pop_size, use_gpu,
+                        decay_factor, sensor_angle, turn_angle, sensor_dist, step_size
+                    })
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    status.textContent = 'Initialized. Ready to start.';
+                    stepBtn.disabled = false;
+                    btn.disabled = false;
+                    
+                    // Reset loop if running
+                    if (isSimRunning) toggleSimLoop();
+                } else {
+                    status.textContent = 'Error: ' + data.error;
+                    btn.disabled = false;
+                }
+            } catch (e) {
+                status.textContent = 'Error: ' + e.message;
+                btn.disabled = false;
+            }
+        }
+        
+        function toggleSimLoop() {
+            const btn = document.getElementById('stepSimBtn');
+            if (isSimRunning) {
+                // Stop
+                isSimRunning = false;
+                btn.textContent = '▶ 开始演化';
+                btn.style.background = '#28a745';
+                if (simLoopId) cancelAnimationFrame(simLoopId);
+            } else {
+                // Start
+                isSimRunning = true;
+                btn.textContent = '⏸ 暂停演化';
+                btn.style.background = '#dc3545';
+                simLoop();
+            }
+        }
+        
+        // Helper to convert hex to rgb
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : { r: 0, g: 255, b: 204 }; // Default Green/Cyan
+        }
+
+        // Update decay label
+        document.getElementById('sim_decay').addEventListener('input', function(e) {
+            document.getElementById('sim_decay_val').textContent = e.target.value;
+        });
+
+        async function simLoop() {
+            if (!isSimRunning) return;
+            
+            const status = document.getElementById('simStatus');
+            const canvas = document.getElementById('physarumCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Get user color
+            const colorHex = document.getElementById('sim_color').value;
+            const rgb = hexToRgb(colorHex);
+
+            try {
+                const response = await fetch('/api/physarum/step');
+                if (!response.ok) throw new Error('Step failed');
+                
+                const blob = await response.blob();
+                const buffer = await blob.arrayBuffer();
+                const data = new Uint8Array(buffer);
+                
+                // Render to canvas
+                // Create ImageData
+                const width = canvas.width;
+                const height = canvas.height;
+                const imgData = ctx.createImageData(width, height);
+                
+                // Map 1-channel grayscale to 4-channel RGBA
+                // data is [y, x] or [x, y]? Numpy is [y, x] (row-major)
+                // ImageData is [r, g, b, a, r, g, b, a...] row-major
+                
+                for (let i = 0; i < data.length; i++) {
+                    const val = data[i];
+                    const idx = i * 4;
+                    
+                    // Use user selected color
+                    // Scale intensity based on val (0-255)
+                    // Simple tinting:
+                    imgData.data[idx] = (rgb.r * val) / 255;     // R
+                    imgData.data[idx + 1] = (rgb.g * val) / 255; // G
+                    imgData.data[idx + 2] = (rgb.b * val) / 255; // B
+                    
+                    // Alpha: make low values transparent? Or just solid black background?
+                    // If we want black background, alpha should be 255, and RGB should be 0 when val is 0.
+                    imgData.data[idx + 3] = 255; // Alpha
+                }
+                
+                ctx.putImageData(imgData, 0, 0);
+                
+                // Next frame
+                if (isSimRunning) {
+                    simLoopId = requestAnimationFrame(simLoop);
+                }
+                
+            } catch (e) {
+                console.error(e);
+                status.textContent = 'Error in loop';
+                isSimRunning = false;
+            }
+        }
+    </script>
+</body>
+</html>
